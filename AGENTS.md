@@ -6,7 +6,9 @@ Intel oneMKL Inspector-Executor Sparse BLAS FFI crate. It provides unsafe
 
 ## Repository map
 
-- `Cargo.toml`, `build.rs`: features, configuration validation, native linking.
+- `Cargo.toml`, `build.rs`: features and the build script entry point.
+- `build_support/config.rs`, `build_support/system.rs`: configuration selection
+  and platform-specific native linking.
 - `build_support/openblas.rs`: GEADD header/version ABI detection.
 - `src/lib.rs`, `src/cblas/mod.rs`: public modules and prelude exports.
 - `src/blas_types.rs`, `src/cblas/cblas_types.rs`: scalar aliases and CBLAS enums.
@@ -29,6 +31,10 @@ See `Cargo.toml` and README for the full feature matrix and setup commands.
 - FlexiBLAS: Linux, dynamic linking only. MKL: Linux and Windows.
   Accelerate: macOS LP64 only. Netlib: LP64 only.
 - OpenBLAS must never fall back to FlexiBLAS.
+- `openblas-static-lp64-bundle` builds the pinned, SHA-256-verified OpenBLAS
+  GitHub source release under `OUT_DIR` and detects GEADD from its installed
+  header. Enable it with `--no-default-features -F openblas-static-lp64-bundle`.
+  The feature bypasses pkg-config and vcpkg.
 - Linux uses pkg-config; MKL uses the exact selected profile, without requiring
   `MKLROOT`. Dynamic MKL also needs its runtime libraries on the loader path.
 - Windows MSVC uses vcpkg or pkg-config for OpenBLAS; Windows GNU uses

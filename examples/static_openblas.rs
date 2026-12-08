@@ -3,6 +3,7 @@
 //! ```text
 //! cargo run --release --no-default-features \
 //!     --features openblas-static-ilp64 --example static_openblas
+//! cargo run --no-default-features -F openblas-static-lp64-bundle --example static_openblas
 //! ```
 
 #[cfg(any(feature = "openblas-static-ilp64", feature = "openblas-static-lp64"))]

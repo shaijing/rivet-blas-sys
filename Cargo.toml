@@ -22,6 +22,7 @@ rustdoc-args = [
 default = ["openblas-dynamic-lp64"]
 
 # OpenBLAS
+openblas-static-lp64-bundle = ["openblas-static-lp64"]
 openblas-dynamic-ilp64 = []
 openblas-dynamic-lp64 = []
 openblas-static-ilp64 = []

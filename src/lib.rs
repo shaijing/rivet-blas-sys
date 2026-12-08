@@ -7,6 +7,8 @@
 //! Complete native link configurations are exposed as features, for example
 //! `openblas-static-lp64`, `mkl-static-ilp64-iomp`, and `mkl-sdl`.
 //! Exactly one complete configuration feature must be enabled.
+//! With default features disabled, `openblas-static-lp64-bundle` statically
+//! links the pinned OpenBLAS release with LP64 and the two-transpose GEADD ABI.
 //!
 //! [intel mkl]: https://software.intel.com/en-us/mkl
 //! [openblas]: https://github.com/OpenMathLib/OpenBLAS

@@ -10,6 +10,7 @@ configuration feature; do not combine backend, ABI, static, or threading
 features. The default is `openblas-dynamic-lp64`.
 
 - OpenBLAS: `openblas-{dynamic,static}-{ilp64,lp64}`.
+- Bundled OpenBLAS: `openblas-static-lp64-bundle` (static LP64).
 - FlexiBLAS: `flexiblas-dynamic-{ilp64,lp64}` (dynamic linking only).
 - Intel oneMKL: `mkl-{dynamic,static}-{ilp64,lp64}-{gomp,iomp,seq,tbb}`.
 - Intel oneMKL SDL: `mkl-sdl` (the oneAPI SDL runtime configuration, using the
@@ -35,10 +36,8 @@ Backend-specific extensions are kept out of the common modules:
   independently of the ordinary ABI. These bindings were validated against
   oneMKL 2026.2; using them requires a version exporting the selected symbols.
 
-The non-standard `cblas_*geadd` extension has backend-specific ABIs: the
-OpenBLAS form accepts transpose arguments, while the FlexiBLAS form does not.
-The Rust declaration selected by the configuration feature matches that
-backend's ABI.
+The non-standard `cblas_*geadd` extension has backend- and version-specific
+ABIs. See [OpenBLAS GEADD ABI compatibility](#openblas-geadd-abi-compatibility).
 
 An `openblas-*` configuration links OpenBLAS, while a `flexiblas-*`
 configuration links FlexiBLAS. Do not use `--all-features` for a normal build,
@@ -145,7 +144,7 @@ The local macOS test environment uses these backend versions:
 ## Usage
 
 ```bash
-# Default: FlexiBLAS dynamic LP64
+# Default: OpenBLAS dynamic LP64
 cargo build
 
 # macOS with OpenBLAS (requires pkg-config)
@@ -230,6 +229,32 @@ The internal `rivet_blas_geadd_transpose` cfg is local to this crate and its
 tests/examples, not automatically propagated to dependent crates. Applications
 must use the signature matching their selected installation. Detection does
 not execute target binaries and can be used when cross-compiling.
+
+## Bundled OpenBLAS
+
+```toml
+[dependencies]
+rivet-blas-sys = { version = "0.1.2", default-features = false, features = ["openblas-static-lp64-bundle"] }
+```
+
+```bash
+cargo test --no-default-features -F openblas-static-lp64-bundle
+cargo run --no-default-features -F openblas-static-lp64-bundle --example static_openblas
+```
+
+`openblas-static-lp64-bundle` selects the static LP64 configuration.
+The build script downloads the
+[official OpenBLAS 0.3.34 source release](https://github.com/OpenMathLib/OpenBLAS/releases/tag/v0.3.34),
+verifies its SHA-256 digest, and builds a static CBLAS library under Cargo's
+build output directory. It reuses the completed build on subsequent builds
+with the same output directory. It uses the bundled header to select the
+two-transpose GEADD ABI and bypasses pkg-config and vcpkg.
+
+Native x86-64 and AArch64 builds on Linux, macOS, and Windows MSVC require
+`curl`, CMake, and the platform C/C++ toolchain with a CMake build generator.
+A fresh build requires network access to GitHub. The build excludes LAPACK
+and uses no Fortran compiler. The official release provides Windows binary
+packages. This feature uses the source archive across its supported platforms.
 
 ## Fedora OpenBLAS pkg-config profiles
 
