@@ -72,7 +72,7 @@ name = "cblas"
 criterion = "0.8.2"
 
 [build-dependencies]
-pkg-config = "0.3.32"
+pkg-config = "0.3.34"
 
 [target.'cfg(target_os="windows")'.build-dependencies]
 vcpkg = "0.2.15"
