@@ -20,7 +20,9 @@ Intel oneMKL Inspector-Executor Sparse BLAS FFI crate. It provides unsafe
   shared sparse cases and independent dense references for all precisions.
 - `tests/test_mkl_sparse_header.rs`: opt-in C header/layout audit.
 - `examples/`, `benches/cblas.rs`: runnable examples and Criterion benchmarks.
-- `scripts/fedora-openblas-pc.py`: user-local Fedora OpenBLAS pkg-config files.
+- `scripts/fedora-blas-pc.py`: user-local Fedora OpenBLAS, Netlib BLAS,
+  LAPACK and LAPACKE pkg-config files. FlexiBLAS profiles require
+  `FLEXIBLAS=NETLIB` at runtime for Netlib and support dynamic linking only.
 
 ## Configuration and linking
 

@@ -289,23 +289,39 @@ A fresh build requires network access to GitHub. The build excludes LAPACK
 and uses no Fortran compiler. The official release provides Windows binary
 packages. This feature uses the source archive across its supported platforms.
 
-## Fedora OpenBLAS pkg-config profiles
+## Fedora pkg-config profiles
 
-Fedora packages OpenBLAS libraries separately from FlexiBLAS and omits the
-OpenBLAS `.pc` files. Generate user-local profiles for the installed serial
-LP64 and ILP64 libraries (with ordinary, unsuffixed CBLAS symbols):
+Generate user-local profiles for serial OpenBLAS (`openblas.pc` and
+`openblas64.pc`), LP64 Netlib BLAS (`blas.pc` and its alias `netlib.pc`),
+LAPACK (`lapack.pc`) and LAPACKE (`lapacke.pc`).
 
 ```bash
 sudo dnf install openblas-devel openblas-serial openblas-serial64
-# Also install this package for static linking:
+sudo dnf install flexiblas-devel flexiblas-netlib
+# Optional static OpenBLAS dependencies
 sudo dnf install openblas-static gcc-gfortran
-python3 scripts/fedora-openblas-pc.py
+python3 scripts/fedora-blas-pc.py
 export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 pkg-config --libs --static openblas64
+pkg-config --libs --cflags blas lapack lapacke
+FLEXIBLAS=NETLIB cargo test --no-default-features -F netlib-dynamic-lp64,lapacke
 cargo run --release --no-default-features -F openblas-static-ilp64 --example static_openblas
 ```
 
-The script checks the runtime ABI and selects the single-threaded libraries
+The default `--netlib-provider auto` prefers standalone `libblas.so`,
+`liblapack.so` and `liblapacke.so`. If the set is incomplete, the script
+checks whether FlexiBLAS can load NETLIB. If neither provider is installed,
+it skips the Netlib and LAPACK profiles. Select `standalone` or `flexiblas`
+explicitly to require that provider.
+
+FlexiBLAS profiles depend on `flexiblas.pc` and support dynamic linking only.
+Set `FLEXIBLAS=NETLIB` when running programs to select Netlib. Otherwise the
+dispatcher chooses its configured backend. The script leaves system and
+user backend settings unchanged. Use `--skip-openblas` to add these four
+profiles to an existing OpenBLAS setup. Use `--netlib-provider none` for
+OpenBLAS alone.
+
+The script checks the OpenBLAS runtime ABI and selects the single-threaded libraries
 `libopenblas` and `libopenblas64`. It adds `OPENBLAS_USE64BITINT` to the ILP64
 C compiler flags and records the Fortran, math, and pthread dependencies for
 static linking. It does not make the entire executable static. Use
