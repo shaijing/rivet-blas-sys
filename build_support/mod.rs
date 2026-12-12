@@ -41,6 +41,27 @@ pub(crate) fn run() {
     {
         panic!("Intel MKL configurations are only supported on Windows and Linux");
     }
+    if cfg!(feature = "lapacke") {
+        match config.backend {
+            Backend::Accelerate => panic!("Accelerate does not provide LAPACKE"),
+            Backend::Openblas if cfg!(feature = "openblas-static-lp64-bundle") => {
+                panic!("bundled OpenBLAS excludes LAPACK; use a system OpenBLAS with LAPACKE")
+            }
+            Backend::Netlib => {
+                // Link the LAPACKE front end before its LAPACK and BLAS dependencies.
+                for package in ["lapacke", "lapack"] {
+                    pkg_config::Config::new()
+                        .statik(config.link == config::LinkMode::Static)
+                        .probe(package)
+                        .unwrap_or_else(|err| {
+                            panic!("Netlib LAPACKE requires {package}.pc: {err}")
+                        });
+                }
+            }
+            // OpenBLAS, FlexiBLAS and MKL expose LAPACKE in the selected library.
+            _ => {}
+        }
+    }
     emit_internal_cfg(config);
 
     #[cfg(feature = "openblas-static-lp64-bundle")]

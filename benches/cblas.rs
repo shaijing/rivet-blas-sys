@@ -141,4 +141,43 @@ criterion_group!(benches, bench_sdot, bench_dgemm, bench_mkl_sparse_mv);
 #[cfg(not(rivet_blas_mkl))]
 criterion_group!(benches, bench_sdot, bench_dgemm);
 
+#[cfg(feature = "lapacke")]
+fn bench_dgesv(c: &mut Criterion) {
+    use rivet_blas_sys::lapacke::*;
+
+    const N: usize = 64;
+    let mut a = vec![1.0; N * N];
+    for i in 0..N {
+        a[i * N + i] += N as f64;
+    }
+    let mut pivots = [0; N];
+    c.bench_function("lapacke/dgesv/64", |bench| {
+        bench.iter_batched_ref(
+            || (a.clone(), [1.; N]),
+            |(matrix, rhs)| {
+                let info = unsafe {
+                    LAPACKE_dgesv(
+                        LAPACK_COL_MAJOR,
+                        N as LapackInt,
+                        1,
+                        matrix.as_mut_ptr(),
+                        N as LapackInt,
+                        pivots.as_mut_ptr(),
+                        rhs.as_mut_ptr(),
+                        N as LapackInt,
+                    )
+                };
+                assert_eq!(info, 0);
+                black_box(rhs[0]);
+            },
+            criterion::BatchSize::SmallInput,
+        )
+    });
+}
+
+#[cfg(feature = "lapacke")]
+criterion_group!(lapacke_benches, bench_dgesv);
+#[cfg(feature = "lapacke")]
+criterion_main!(benches, lapacke_benches);
+#[cfg(not(feature = "lapacke"))]
 criterion_main!(benches);

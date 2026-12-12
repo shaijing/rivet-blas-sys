@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guide for coding agents working on `rivet-blas-sys`, a low-level CBLAS and
+Guide for coding agents working on `rivet-blas-sys`, a low-level CBLAS, LAPACKE and
 Intel oneMKL Inspector-Executor Sparse BLAS FFI crate. It provides unsafe
 `extern "C"` declarations, not safe matrix abstractions.
 
@@ -14,6 +14,7 @@ Intel oneMKL Inspector-Executor Sparse BLAS FFI crate. It provides unsafe
 - `src/blas_types.rs`, `src/cblas/cblas_types.rs`: scalar aliases and CBLAS enums.
 - `src/cblas/cblas_level_{one,two,three}.rs`: common BLAS declarations.
 - `src/cblas/*_mkl.rs`, `*_mkl_64.rs`, `*_openblas.rs`: backend extensions.
+- `src/lapacke.rs`: optional high-level LAPACKE C declarations and types.
 - `src/mkl/{types,sparse,sparse_64}.rs`: MKL Sparse types and declarations.
 - `tests/`: ABI and numerical tests; `tests/support/mkl_sparse_*` contains
   shared sparse cases and independent dense references for all precisions.
@@ -28,6 +29,9 @@ configuration; use `--no-default-features -F <configuration>` for alternatives.
 Do not use `--all-features` except for the documentation command below.
 See `Cargo.toml` and README for the full feature matrix and setup commands.
 
+- `lapacke` is additive. Use system OpenBLAS, FlexiBLAS or MKL with ordinary
+  LAPACKE symbols, or Netlib with lapacke and lapack pkg-config files.
+  Accelerate and the BLAS-only OpenBLAS bundle are incompatible.
 - FlexiBLAS: Linux, dynamic linking only. MKL: Linux and Windows.
   Accelerate: macOS LP64 only. Netlib: LP64 only.
 - OpenBLAS must never fall back to FlexiBLAS.
@@ -57,6 +61,8 @@ linking, module exports, tests/examples/benchmarks, README, and this guide toget
 - Keep common operations in common modules, MKL extensions in MKL modules,
   and OpenBLAS/FlexiBLAS extensions in OpenBLAS-named modules. A shared symbol
   name alone does not make an operation backend-independent.
+- LAPACKE uses `LapackInt` for sizes, one-based pivots and status, C `int`
+  for layout, C `char` for options and typed interleaved complex buffers.
 - Ordinary declarations use `CBlasInt`. Actual MKL suffixed `*_64` declarations
   use `MklCBlasInt64`/`MklCBlasIndex64`, independent of the ordinary ABI.
 - CBLAS complex arguments use `CBlasVoid` pointers. Sparse uses typed complex
@@ -97,6 +103,9 @@ For module/cfg changes, verify all backend modules appear in:
 ```bash
 DOCS_RS=1 RUSTDOCFLAGS="--cfg docsrs" cargo doc --no-deps --all-features
 ```
+
+For LAPACKE changes, run `cargo test -F lapacke --test test_lapacke` and
+`cargo run -F lapacke --example lapacke_solve` with LP64 and ILP64 backends.
 
 For sparse changes, run `test_mkl_sparse` under both LP64 and ILP64, plus SDL
 and static configurations when installed. On Linux with GCC/Clang, also run

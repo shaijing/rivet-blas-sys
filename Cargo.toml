@@ -3,10 +3,10 @@ name = "rivet-blas-sys"
 version = "0.1.2"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
-description = "Low-level CBLAS and Intel oneMKL Sparse BLAS bindings for Rust."
+description = "Low-level CBLAS, LAPACKE and Intel oneMKL Sparse BLAS bindings for Rust."
 readme = "README.md"
 categories = ["science"]
-keywords = ["blas", "linear-algebra"]
+keywords = ["blas", "lapack", "linear-algebra"]
 repository = "https://github.com/shaijing/rivet-blas-sys"
 
 [package.metadata.docs.rs]
@@ -20,6 +20,9 @@ rustdoc-args = [
 
 [features]
 default = ["openblas-dynamic-lp64"]
+
+# Optional C interface to LAPACK
+lapacke = []
 
 # OpenBLAS
 openblas-static-lp64-bundle = ["openblas-static-lp64"]
@@ -73,3 +76,7 @@ pkg-config = "0.3.32"
 
 [target.'cfg(target_os="windows")'.build-dependencies]
 vcpkg = "0.2.15"
+
+[[example]]
+name = "lapacke_solve"
+required-features = ["lapacke"]

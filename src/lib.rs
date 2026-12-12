@@ -1,5 +1,5 @@
 //! # rivet-blas-sys
-//! Low-level CBLAS and Intel oneMKL Sparse BLAS bindings.
+//! Low-level CBLAS, optional LAPACKE and Intel oneMKL Sparse BLAS bindings.
 
 //! ## Configuration
 //! The following implementations are available:
@@ -15,6 +15,9 @@
 
 pub mod blas_types;
 pub mod cblas;
+
+#[cfg(feature = "lapacke")]
+pub mod lapacke;
 
 #[cfg(any(docsrs, rivet_blas_mkl))]
 pub mod mkl;

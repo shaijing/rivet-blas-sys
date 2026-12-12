@@ -1,11 +1,11 @@
 # rivet-blas-sys
 
-This crate provides low-level Rust FFI bindings to CBLAS (C interface to BLAS)
-and Intel oneMKL Inspector-Executor Sparse BLAS.
+This crate provides low-level Rust FFI bindings to CBLAS (C interface to BLAS),
+optional LAPACKE (C interface to LAPACK) and Intel oneMKL Inspector-Executor Sparse BLAS.
 
 ## Features
 
-Features describe complete native link configurations. Enable exactly one
+Backend features describe complete native link configurations. Enable exactly one
 configuration feature; do not combine backend, ABI, static, or threading
 features. The default is `openblas-dynamic-lp64`.
 
@@ -50,6 +50,39 @@ cargo test --no-default-features -F mkl-dynamic-ilp64-seq
 cargo test --no-default-features -F mkl-dynamic-lp64-iomp
 cargo test --no-default-features -F flexiblas-dynamic-ilp64
 cargo test --no-default-features -F openblas-dynamic-lp64
+```
+
+## LAPACKE
+
+Enable the optional `lapacke` feature alongside one backend configuration.
+Import `rivet_blas_sys::lapacke::*` for the following high-level routines with
+internal workspace allocation. Each family supports s, d, c and z precision.
+
+| Operation | LAPACKE families |
+| --- | --- |
+| General solve and pivoted LU | `gesv`, `getrf`, `getrs`, `getri` |
+| Positive definite solve and Cholesky | `posv`, `potrf`, `potrs`, `potri` |
+| Triangular solve and full-rank least squares | `trtrs`, `gels` |
+| QR and explicit Q | `geqrf`, `orgqr` (real), `ungqr` (complex) |
+| Symmetric or Hermitian eigensystems | `syev`, `syevd` (real), `heev`, `heevd` (complex) |
+| Singular value decomposition | `gesvd`, `gesdd` |
+
+Use a system OpenBLAS, FlexiBLAS or oneMKL build exporting the ordinary
+`LAPACKE_*` symbols for the selected ABI. Netlib also requires matching
+`lapacke.pc` and `lapack.pc`. Accelerate and the bundled BLAS-only OpenBLAS
+configuration cannot be combined with this feature.
+
+`LapackInt` follows the backend integer width. Layout is always a C `int`.
+Use `LAPACK_ROW_MAJOR` or `LAPACK_COL_MAJOR` and specify strides in elements.
+Complex arrays use `LapackComplexFloat` or `LapackComplexDouble`. Pivots are
+one-based. Check the returned status before reading outputs. The
+[solve example](examples/lapacke_solve.rs) demonstrates in-place updates.
+
+```bash
+cargo run -F lapacke --example lapacke_solve
+cargo test -F lapacke --test test_lapacke
+cargo test --no-default-features -F mkl-dynamic-ilp64-seq,lapacke --test test_lapacke
+cargo bench -F lapacke --bench cblas -- lapacke
 ```
 
 ## Intel oneMKL Sparse BLAS
