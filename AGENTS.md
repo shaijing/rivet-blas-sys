@@ -14,7 +14,9 @@ Intel oneMKL Inspector-Executor Sparse BLAS FFI crate. It provides unsafe
 - `src/blas_types.rs`, `src/cblas/cblas_types.rs`: scalar aliases and CBLAS enums.
 - `src/cblas/cblas_level_{one,two,three}.rs`: common BLAS declarations.
 - `src/cblas/*_mkl.rs`, `*_mkl_64.rs`, `*_openblas.rs`: backend extensions.
-- `src/lapacke.rs`: optional high-level LAPACKE C declarations and types.
+- `src/lapacke.rs`: LAPACKE types, selectors and shared FFI contracts.
+  Regenerate `src/lapacke/generated.rs` from Reference LAPACK 3.12.1 using
+  `scripts/generate-lapacke.py`. Includes high-level and `_work` routines.
 - `src/mkl/{types,sparse,sparse_64}.rs`: MKL Sparse types and declarations.
 - `tests/`: ABI and numerical tests; `tests/support/mkl_sparse_*` contains
   shared sparse cases and independent dense references for all precisions.
@@ -63,9 +65,13 @@ linking, module exports, tests/examples/benchmarks, README, and this guide toget
 - Keep common operations in common modules, MKL extensions in MKL modules,
   and OpenBLAS/FlexiBLAS extensions in OpenBLAS-named modules. A shared symbol
   name alone does not make an operation backend-independent.
-- LAPACKE uses `LapackInt` for sizes, one-based pivots and status, C `int`
-  for layout, C `char` for options and typed interleaved complex buffers.
-- Ordinary declarations use `CBlasInt`. Actual MKL suffixed `*_64` declarations
+- LAPACKE uses `LapackInt` for sizes, one-based pivots and status,
+  `LapackCInt` for layouts and NaN-check flags, `LapackChar` for options,
+  `LapackFloat` and `LapackDouble` for real scalars and typed interleaved
+  complex buffers.
+- Use `blas_types` for shared scalar aliases. The build configuration selects
+  `BlasInt` through `rivet_blas_ilp64` for `CBlasInt`, `LapackInt` and `MklInt`.
+  Ordinary CBLAS declarations use `CBlasInt`. Actual MKL suffixed `*_64` declarations
   use `MklCBlasInt64`/`MklCBlasIndex64`, independent of the ordinary ABI.
 - CBLAS complex arguments use `CBlasVoid` pointers. Sparse uses typed complex
   pointers and by-value `MklComplex8`/`MklComplex16` scalars; `MklInt`/`MklInt64`
@@ -108,6 +114,8 @@ DOCS_RS=1 RUSTDOCFLAGS="--cfg docsrs" cargo doc --no-deps --all-features
 
 For LAPACKE changes, run `cargo test -F lapacke --test test_lapacke` and
 `cargo run -F lapacke --example lapacke_solve` with LP64 and ILP64 backends.
+On Linux, set `LAPACKE_INCLUDE_DIR` and run `--test test_lapacke_header -- --ignored`
+with each ABI as shown in README. Check native symbol availability separately.
 
 For sparse changes, run `test_mkl_sparse` under both LP64 and ILP64, plus SDL
 and static configurations when installed. On Linux with GCC/Clang, also run

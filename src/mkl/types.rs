@@ -3,7 +3,7 @@
 use std::ffi::c_int;
 
 /// MKL_INT: 32 bits for LP64 (including SDL), 64 bits for ILP64.
-pub type MklInt = crate::cblas::cblas_types::CBlasInt;
+pub type MklInt = crate::blas_types::BlasInt;
 /// MKL_INT64: always 64 bits, independent of the ordinary interface.
 pub type MklInt64 = crate::cblas::cblas_types::MklCBlasInt64;
 

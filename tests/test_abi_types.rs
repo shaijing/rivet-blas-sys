@@ -46,3 +46,32 @@ fn ilp64_uses_64_bit_cblas_integers() {
 fn lp64_uses_32_bit_cblas_integers() {
     assert_eq!(size_of::<CBlasInt>(), 4);
 }
+
+#[test]
+fn ordinary_interfaces_share_scalar_types() {
+    use rivet_blas_sys::blas_types::*;
+    use rivet_blas_sys::cblas::cblas_types::{CBlasDouble, CBlasF16, CBlasFloat};
+    use std::any::TypeId;
+
+    assert_eq!(TypeId::of::<CBlasInt>(), TypeId::of::<BlasInt>());
+    assert_eq!(TypeId::of::<CBlasIndex>(), TypeId::of::<BlasIndex>());
+    assert_eq!(TypeId::of::<CBlasFloat>(), TypeId::of::<BlasFloat>());
+    assert_eq!(TypeId::of::<CBlasDouble>(), TypeId::of::<BlasDouble>());
+    assert_eq!(TypeId::of::<CBlasF16>(), TypeId::of::<BlasF16>());
+
+    #[cfg(feature = "lapacke")]
+    {
+        use rivet_blas_sys::lapacke::*;
+        assert_eq!(TypeId::of::<LapackInt>(), TypeId::of::<BlasInt>());
+        assert_eq!(TypeId::of::<LapackFloat>(), TypeId::of::<BlasFloat>());
+        assert_eq!(TypeId::of::<LapackDouble>(), TypeId::of::<BlasDouble>());
+        assert_eq!(size_of::<LapackCInt>(), 4);
+    }
+
+    #[cfg(rivet_blas_mkl)]
+    {
+        use rivet_blas_sys::mkl::types::{MklInt, MklInt64};
+        assert_eq!(TypeId::of::<MklInt>(), TypeId::of::<BlasInt>());
+        assert_eq!(size_of::<MklInt64>(), 8);
+    }
+}

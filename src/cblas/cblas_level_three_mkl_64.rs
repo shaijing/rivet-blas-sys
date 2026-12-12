@@ -232,7 +232,7 @@ unsafe extern "C" {
     /// * `n` - Specifies the number of columns of matrix $C$. Must be at least zero.
     /// * `alpha` - Specifies the complex scalar $\alpha$.
     /// * `a` - Array of size lda by k, where k = m if side = CblasLeft, k = n if side = CblasRight.
-    ///          Contains the Hermitian matrix $A$.
+    ///   Contains the Hermitian matrix $A$.
     /// * `lda` - Leading dimension of a. Must be at least $\max(1, m)$ if side = CblasLeft, or $\max(1, n)$ if side = CblasRight.
     /// * `b` - Array of size ldb by n. Contains the matrix $B$.
     /// * `ldb` - Leading dimension of b. Must be at least $\max(1, m)$.
@@ -277,7 +277,7 @@ unsafe extern "C" {
     /// * `n` - Specifies the number of columns of matrix $C$. Must be at least zero.
     /// * `alpha` - Specifies the complex double scalar $\alpha$.
     /// * `a` - Array of size lda by k, where k = m if side = CblasLeft, k = n if side = CblasRight.
-    ///          Contains the Hermitian matrix $A$.
+    ///   Contains the Hermitian matrix $A$.
     /// * `lda` - Leading dimension of a. Must be at least $\max(1, m)$ if side = CblasLeft, or $\max(1, n)$ if side = CblasRight.
     /// * `b` - Array of size ldb by n. Contains the matrix $B$.
     /// * `ldb` - Leading dimension of b. Must be at least $\max(1, m)$.

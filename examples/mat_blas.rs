@@ -26,68 +26,33 @@ pub fn ddot(x: &[f64], incx: i64, y: &[f64], incy: i64) -> f64 {
     }
 }
 
-#[inline(always)]
-pub fn dgemm(
-    layout: CBlasLayout,
-    transa: CBlasTranspose,
-    transb: CBlasTranspose,
-    m: i64,
-    n: i64,
-    k: i64,
-    alpha: f64,
-    a: &[f64],
-    lda: i64,
-    b: &[f64],
-    ldb: i64,
-    beta: f64,
-    c: &mut [f64],
-    ldc: i64,
-) {
-    unsafe {
-        cblas_dgemm(
-            layout,
-            transa,
-            transb,
-            m as CBlasInt,
-            n as CBlasInt,
-            k as CBlasInt,
-            alpha,
-            a.as_ptr(),
-            lda as CBlasInt,
-            b.as_ptr(),
-            ldb as CBlasInt,
-            beta,
-            c.as_mut_ptr(),
-            ldc as CBlasInt,
-        );
-    }
-}
-
 // cargo run --release --example mat_blas
 // For Intel MKL: cargo run --release --no-default-features -F mkl-dynamic-ilp64-seq --example mat_blas
 fn main() {
-    let size = 4;
-    let a = vec![1.0; size * size];
-    let b = vec![2.0; size * size];
-    let mut c = vec![0.0; size * size];
-    let layout = CBlasLayout::CBlasRowMajor;
-    let transa = CBlasTranspose::CBlasNoTrans;
-    let transb = CBlasTranspose::CBlasNoTrans;
-    dgemm(
-        layout,
-        transa,
-        transb,
-        size as i64,
-        size as i64,
-        size as i64,
-        1.0,
-        &a,
-        size as i64,
-        &b,
-        size as i64,
-        1.0,
-        &mut c,
-        size as i64,
-    );
+    const SIZE: usize = 4;
+    let a = [1.0; SIZE * SIZE];
+    let b = [2.0; SIZE * SIZE];
+    let mut c = [0.0; SIZE * SIZE];
+    let n = SIZE as CBlasInt;
+    // SAFETY: All three arrays are disjoint, dense row-major n × n matrices.
+    unsafe {
+        cblas_dgemm(
+            CBlasLayout::CBlasRowMajor,
+            CBlasTranspose::CBlasNoTrans,
+            CBlasTranspose::CBlasNoTrans,
+            n,
+            n,
+            n,
+            1.0,
+            a.as_ptr(),
+            n,
+            b.as_ptr(),
+            n,
+            1.0,
+            c.as_mut_ptr(),
+            n,
+        );
+    }
+    assert_eq!(c, [8.0; SIZE * SIZE]);
     println!("{c:?}");
 }

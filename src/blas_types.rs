@@ -1,46 +1,18 @@
-#[cfg(any(
-    docsrs,
-    all(
-        not(docsrs),
-        any(
-            feature = "openblas-dynamic-ilp64",
-            feature = "openblas-static-ilp64",
-            feature = "flexiblas-dynamic-ilp64",
-            feature = "mkl-dynamic-ilp64-gomp",
-            feature = "mkl-dynamic-ilp64-iomp",
-            feature = "mkl-dynamic-ilp64-seq",
-            feature = "mkl-dynamic-ilp64-tbb",
-            feature = "mkl-static-ilp64-gomp",
-            feature = "mkl-static-ilp64-iomp",
-            feature = "mkl-static-ilp64-seq",
-            feature = "mkl-static-ilp64-tbb",
-        )
-    )
-))]
+//! Shared scalar types for the ordinary BLAS, LAPACKE and MKL interfaces.
+
+/// Integer for dimensions and strides. The selected backend uses 64 bits
+/// for ILP64 and 32 bits for LP64. The docs.rs build shows ILP64.
+#[cfg(any(docsrs, rivet_blas_ilp64))]
 pub type BlasInt = i64;
-#[cfg(any(all(
-    not(docsrs),
-    any(
-        feature = "openblas-dynamic-lp64",
-        feature = "openblas-static-lp64",
-        feature = "flexiblas-dynamic-lp64",
-        feature = "mkl-dynamic-lp64-gomp",
-        feature = "mkl-dynamic-lp64-iomp",
-        feature = "mkl-dynamic-lp64-seq",
-        feature = "mkl-dynamic-lp64-tbb",
-        feature = "mkl-static-lp64-gomp",
-        feature = "mkl-static-lp64-iomp",
-        feature = "mkl-static-lp64-seq",
-        feature = "mkl-static-lp64-tbb",
-        feature = "mkl-sdl",
-        feature = "netlib-dynamic-lp64",
-        feature = "netlib-static-lp64",
-        feature = "accelerate",
-    )
-)))]
+/// Integer for dimensions and strides in the LP64 interface.
+#[cfg(not(any(docsrs, rivet_blas_ilp64)))]
 pub type BlasInt = i32;
 
+/// Pointer-sized index returned by ordinary CBLAS index routines.
 pub type BlasIndex = usize;
+/// Single-precision real scalar.
 pub type BlasFloat = f32;
+/// Double-precision real scalar.
 pub type BlasDouble = f64;
+/// Raw storage for a half-precision scalar.
 pub type BlasF16 = u16;

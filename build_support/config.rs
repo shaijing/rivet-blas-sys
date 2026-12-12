@@ -304,6 +304,7 @@ pub(super) fn emit_cfg_checks() {
         "rivet_blas_mkl",
         "rivet_blas_netlib",
         "rivet_blas_accelerate",
+        "rivet_blas_ilp64",
         "rivet_blas_static",
         "rivet_blas_mkl_sdl",
     ] {
@@ -322,6 +323,9 @@ pub(super) fn emit_internal_cfg(config: BuildConfig) {
         Backend::Accelerate => "rivet_blas_accelerate",
     };
     println!("cargo:rustc-cfg={backend_cfg}");
+    if config.abi == Abi::Ilp64 {
+        println!("cargo:rustc-cfg=rivet_blas_ilp64");
+    }
     if config.link == LinkMode::Static {
         println!("cargo:rustc-cfg=rivet_blas_static");
     }

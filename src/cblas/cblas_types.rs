@@ -1,52 +1,13 @@
-/// Integer type used by the selected backend's ordinary CBLAS entry points.
-///
-/// The selected complete configuration's `ilp64` ABI maps to `long long` and
-/// its `lp64` ABI maps to `int`. For Intel MKL this corresponds to `MKL_INT`
-/// with and without `MKL_ILP64`, respectively.
-#[cfg(any(
-    docsrs,
-    all(
-        not(docsrs),
-        any(
-            feature = "openblas-dynamic-ilp64",
-            feature = "openblas-static-ilp64",
-            feature = "flexiblas-dynamic-ilp64",
-            feature = "mkl-dynamic-ilp64-gomp",
-            feature = "mkl-dynamic-ilp64-iomp",
-            feature = "mkl-dynamic-ilp64-seq",
-            feature = "mkl-dynamic-ilp64-tbb",
-            feature = "mkl-static-ilp64-gomp",
-            feature = "mkl-static-ilp64-iomp",
-            feature = "mkl-static-ilp64-seq",
-            feature = "mkl-static-ilp64-tbb",
-        )
-    )
-))]
-pub type CBlasInt = ::std::os::raw::c_longlong;
-#[cfg(any(all(
-    not(docsrs),
-    any(
-        feature = "openblas-dynamic-lp64",
-        feature = "openblas-static-lp64",
-        feature = "flexiblas-dynamic-lp64",
-        feature = "mkl-dynamic-lp64-gomp",
-        feature = "mkl-dynamic-lp64-iomp",
-        feature = "mkl-dynamic-lp64-seq",
-        feature = "mkl-dynamic-lp64-tbb",
-        feature = "mkl-static-lp64-gomp",
-        feature = "mkl-static-lp64-iomp",
-        feature = "mkl-static-lp64-seq",
-        feature = "mkl-static-lp64-tbb",
-        feature = "mkl-sdl",
-        feature = "netlib-dynamic-lp64",
-        feature = "netlib-static-lp64",
-        feature = "accelerate",
-    )
-)))]
-pub type CBlasInt = ::std::os::raw::c_int;
+use crate::blas_types;
 
+/// Integer for ordinary CBLAS entry points, selected by the LP64 or ILP64 ABI.
+pub type CBlasInt = blas_types::BlasInt;
 /// Return/index type used by CBLAS (`size_t` for the ordinary MKL API).
-pub type CBlasIndex = usize;
+pub type CBlasIndex = blas_types::BlasIndex;
+pub type CBlasFloat = blas_types::BlasFloat;
+pub type CBlasDouble = blas_types::BlasDouble;
+pub type CBlasF16 = blas_types::BlasF16;
+pub type CBlasVoid = core::ffi::c_void;
 
 /// Integer types used by Intel MKL's explicit `*_64` CBLAS interface.
 ///
@@ -54,11 +15,6 @@ pub type CBlasIndex = usize;
 /// ABI: MKL's suffixed interface always uses `MKL_INT64` and `MKL_UINT64`.
 pub type MklCBlasInt64 = ::std::os::raw::c_longlong;
 pub type MklCBlasIndex64 = ::std::os::raw::c_ulonglong;
-
-pub type CBlasFloat = ::std::os::raw::c_float;
-pub type CBlasDouble = ::std::os::raw::c_double;
-pub type CBlasVoid = ::std::os::raw::c_void;
-pub type CBlasF16 = ::std::os::raw::c_ushort;
 
 #[repr(C)]
 #[derive(Copy, Clone)]
