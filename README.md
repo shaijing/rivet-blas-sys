@@ -171,8 +171,11 @@ The local macOS test environment uses these backend versions:
 | `intel-mkl` |   ✅    |  ✅   |       |
 | `openblas`  |   ✅    |  ✅   |  ✅   |
 | `flexiblas` |         |  ✅   |       |
-| `netlib`    |         |       |       |
+| `netlib`    |         |  ✅   |       |
 | `accelerate`|         |       |  ✅   |
+
+On Fedora 44, Netlib LP64 passed the BLAS and LAPACKE tests through dynamic
+FlexiBLAS with `FLEXIBLAS=NETLIB`. Static linking remains unverified.
 
 ## Usage
 
