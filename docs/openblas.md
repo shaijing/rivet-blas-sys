@@ -166,7 +166,7 @@ not execute target binaries and can be used when cross-compiling.
 
 ```toml
 [dependencies]
-rivet-blas-sys = { version = "0.1.5", default-features = false, features = ["openblas-static-lp64-bundle"] }
+rivet-blas-sys = { version = "0.1.6", default-features = false, features = ["openblas-static-lp64-bundle"] }
 ```
 
 ```bash
