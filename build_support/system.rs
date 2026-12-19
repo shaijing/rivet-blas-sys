@@ -24,7 +24,7 @@ pub(super) fn build_system(config: BuildConfig) {
                 );
             }
             println!("[info] intel-mkl used (msvc via pkg-config)");
-        } else if config.backend == Backend::Openblas {
+        } else if matches!(config.backend, Backend::Openblas(_)) {
             if config.link == LinkMode::Static {
                 vcpkg::Config::new()
                     .find_package("openblas")
@@ -66,7 +66,7 @@ pub(super) fn build_system(config: BuildConfig) {
                 );
             }
             println!("[info] intel-mkl used (windows gnu via pkg-config)");
-        } else if config.backend == Backend::Openblas {
+        } else if matches!(config.backend, Backend::Openblas(_)) {
             if pkg_config::Config::new()
                 .statik(config.link == LinkMode::Static)
                 .probe("openblas")
@@ -112,12 +112,8 @@ pub(super) fn build_system(config: BuildConfig) {
             .probe(flexiblas_pkg)
             .expect("FlexiBLAS not found via pkg-config");
         println!("[info] pkg_config {} used", flexiblas_pkg);
-    } else if config.backend == Backend::Openblas {
-        let blas_pkg = if config.abi == Abi::Ilp64 {
-            "openblas64"
-        } else {
-            "openblas"
-        };
+    } else if matches!(config.backend, Backend::Openblas(_)) {
+        let blas_pkg = super::openblas_system::package_name(config);
         if config.link == LinkMode::Static {
             probe_static_pkg_config(blas_pkg);
             println!("[info] pkg_config openblas static used");
@@ -148,7 +144,7 @@ pub(super) fn build_system(config: BuildConfig) {
 // --- macOS Platform Logic ---
 #[cfg(target_os = "macos")]
 pub(super) fn build_system(config: BuildConfig) {
-    if config.backend == Backend::Openblas {
+    if matches!(config.backend, Backend::Openblas(_)) {
         if config.link == LinkMode::Static {
             pkg_config::Config::new()
                 .statik(true)

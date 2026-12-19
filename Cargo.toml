@@ -30,6 +30,15 @@ openblas-dynamic-ilp64 = []
 openblas-dynamic-lp64 = []
 openblas-static-ilp64 = []
 openblas-static-lp64 = []
+# Linux threaded system libraries
+openblas-dynamic-ilp64-pthread = []
+openblas-dynamic-lp64-pthread = []
+openblas-static-ilp64-pthread = []
+openblas-static-lp64-pthread = []
+openblas-dynamic-ilp64-openmp = []
+openblas-dynamic-lp64-openmp = []
+openblas-static-ilp64-openmp = []
+openblas-static-lp64-openmp = []
 
 # FlexiBLAS
 flexiblas-dynamic-ilp64 = []

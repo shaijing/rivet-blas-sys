@@ -1,11 +1,4 @@
-#![cfg(any(
-    feature = "openblas-dynamic-ilp64",
-    feature = "openblas-dynamic-lp64",
-    feature = "openblas-static-ilp64",
-    feature = "openblas-static-lp64",
-    feature = "flexiblas-dynamic-ilp64",
-    feature = "flexiblas-dynamic-lp64",
-))]
+#![cfg(any(rivet_blas_openblas, rivet_blas_flexiblas))]
 
 use rivet_blas_sys::cblas::cblas_level_one_openblas::cblas_saxpby;
 use rivet_blas_sys::cblas::cblas_level_three_openblas::{cblas_sgeadd, cblas_somatcopy};

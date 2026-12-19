@@ -21,3 +21,8 @@ static-mkl:
     cargo run --release --no-default-features --features mkl-static-ilp64-iomp --example static_mkl
 
 static: static-openblas static-mkl
+
+# Compare serial OpenBLAS with pthread and OpenMP at one and N threads.
+[positional-arguments]
+bench-openblas threads="4":
+    python3 scripts/bench-openblas.py --threads "$1"

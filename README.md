@@ -10,6 +10,7 @@ configuration feature; do not combine backend, ABI, static, or threading
 features. The default is `openblas-dynamic-lp64`.
 
 - OpenBLAS: `openblas-{dynamic,static}-{ilp64,lp64}`.
+- Threaded OpenBLAS on Linux: `openblas-{dynamic,static}-{ilp64,lp64}-{pthread,openmp}`.
 - Bundled OpenBLAS: `openblas-static-lp64-bundle` (static LP64).
 - FlexiBLAS: `flexiblas-dynamic-{ilp64,lp64}` (dynamic linking only).
 - Intel oneMKL: `mkl-{dynamic,static}-{ilp64,lp64}-{gomp,iomp,seq,tbb}`.
@@ -33,6 +34,7 @@ Backend-specific extensions are kept out of the common modules:
 - `cblas_level_one_mkl` and `cblas_level_three_mkl` contain Intel MKL-only APIs.
 - `cblas_level_one_openblas` and `cblas_level_three_openblas` contain
   OpenBLAS/FlexiBLAS extensions.
+- `cblas::openblas` contains OpenBLAS-only thread controls, also in `cblas::prelude`.
 - `mkl::sparse` contains ordinary Inspector-Executor Sparse BLAS APIs.
 - `mkl::sparse_64` contains actual `mkl_sparse_*_64` symbols, using 64-bit indices
   independently of the ordinary ABI. These bindings were validated against
@@ -368,12 +370,66 @@ user backend settings unchanged. Use `--skip-openblas` to add these four
 profiles to an existing OpenBLAS setup. Use `--netlib-provider none` for
 OpenBLAS alone.
 
-The script checks the OpenBLAS runtime ABI and selects the single-threaded libraries
+By default the script checks the OpenBLAS runtime ABI and selects the single-threaded libraries
 `libopenblas` and `libopenblas64`. It adds `OPENBLAS_USE64BITINT` to the ILP64
 C compiler flags and records the Fortran, math, and pthread dependencies for
 static linking. It does not make the entire executable static. Use
 `--output-dir PATH` for another destination, or `--force` to regenerate existing
 profiles. It does not modify system files or install packages.
+
+### Threaded system OpenBLAS on Linux
+
+Features without a threading suffix keep the system library's threading model.
+The explicit profiles use these pkg-config names for both linking and GEADD
+detection. They require unsuffixed CBLAS symbols and matching headers.
+
+| Feature suffix | LP64 | ILP64 | Thread count |
+| --- | --- | --- | --- |
+| `-pthread` | `openblasp` | `openblasp64` | `OPENBLAS_NUM_THREADS` |
+| `-openmp` | `openblaso` | `openblaso64` | `OMP_NUM_THREADS` |
+
+On Fedora, add either pair of profiles independently to an existing setup.
+The generator checks the integer ABI and threading model of each shared library.
+Use `--openblas-threading all` for all six profiles in a fresh directory.
+
+```bash
+sudo dnf install openblas-devel openblas-threads openblas-threads64 openblas-openmp openblas-openmp64
+python3 scripts/fedora-blas-pc.py --netlib-provider none --openblas-threading pthread
+python3 scripts/fedora-blas-pc.py --netlib-provider none --openblas-threading openmp
+export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+OPENBLAS_NUM_THREADS=4 cargo run --no-default-features -F openblas-dynamic-lp64-pthread --example openblas_extensions
+OMP_NUM_THREADS=4 cargo run --no-default-features -F openblas-static-ilp64-openmp --example static_openblas
+OMP_NUM_THREADS=4 cargo bench --no-default-features -F openblas-dynamic-lp64-openmp --bench cblas -- level3/dgemm/512
+```
+
+Static profiles require the archives and Fortran dependencies listed above.
+Fedora's static OpenMP profile also links the GNU OpenMP runtime dynamically.
+`openblas_get_parallel()` reports serial (0), pthread (1) or OpenMP (2).
+Use `openblas_get_num_threads()` to query the count and
+`openblas_set_num_threads(n)` before concurrent work to request a positive
+count. Both ABIs use C `int` for these controls. Small operations may use fewer threads.
+
+### Compare OpenBLAS thread counts
+
+With all three Linux dynamic LP64 profiles installed, run the comparison
+from the repository root on an otherwise idle machine.
+
+```bash
+just bench-openblas                    # serial, pthread and OpenMP at 1 and 4 threads
+just bench-openblas 8                  # change the multithreaded count
+python3 scripts/bench-openblas.py --threads 2 4 8
+```
+
+The script runs each configuration in a fresh process. It checks the runtime
+model and configured thread count before timing, so the `openblas` profile
+must provide a serial build. Both threaded builds also run with one thread.
+Criterion measures row-major square DGEMM at N = 128, 512 and 1024, with
+allocation and a result check outside the timed loop. Each case uses a 0.5 s
+warm-up and 20 samples with a 1 s measurement target.
+
+The summary reports median milliseconds per call, GFLOP/s using 2N³ operations,
+and serial median divided by each median. Values above 1× indicate a speedup.
+The script uses temporary Criterion directories to preserve existing baselines.
 
 ## License
 This Rust bindings library is licensed under the MIT or Apache-2.0 license, at your option.

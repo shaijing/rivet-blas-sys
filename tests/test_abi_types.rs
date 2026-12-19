@@ -9,7 +9,11 @@ fn cblas_index_is_pointer_sized() {
 
 #[cfg(any(
     feature = "openblas-dynamic-ilp64",
+    feature = "openblas-dynamic-ilp64-pthread",
+    feature = "openblas-dynamic-ilp64-openmp",
     feature = "openblas-static-ilp64",
+    feature = "openblas-static-ilp64-pthread",
+    feature = "openblas-static-ilp64-openmp",
     feature = "flexiblas-dynamic-ilp64",
     feature = "mkl-dynamic-ilp64-gomp",
     feature = "mkl-dynamic-ilp64-iomp",
@@ -27,7 +31,11 @@ fn ilp64_uses_64_bit_cblas_integers() {
 
 #[cfg(any(
     feature = "openblas-dynamic-lp64",
+    feature = "openblas-dynamic-lp64-pthread",
+    feature = "openblas-dynamic-lp64-openmp",
     feature = "openblas-static-lp64",
+    feature = "openblas-static-lp64-pthread",
+    feature = "openblas-static-lp64-openmp",
     feature = "flexiblas-dynamic-lp64",
     feature = "mkl-dynamic-lp64-gomp",
     feature = "mkl-dynamic-lp64-iomp",

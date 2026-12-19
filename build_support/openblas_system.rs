@@ -1,14 +1,27 @@
-use super::config::{Abi, BuildConfig, LinkMode};
+use super::config::{Abi, Backend, BuildConfig, LinkMode, OpenblasThreading};
 use super::openblas;
+
+pub(super) fn package_name(config: BuildConfig) -> &'static str {
+    let Backend::Openblas(threading) = config.backend else {
+        unreachable!()
+    };
+    if !cfg!(target_os = "linux") {
+        return "openblas";
+    }
+    match (threading, config.abi) {
+        (OpenblasThreading::System, Abi::Lp64) => "openblas",
+        (OpenblasThreading::System, Abi::Ilp64) => "openblas64",
+        (OpenblasThreading::Pthread, Abi::Lp64) => "openblasp",
+        (OpenblasThreading::Pthread, Abi::Ilp64) => "openblasp64",
+        (OpenblasThreading::Openmp, Abi::Lp64) => "openblaso",
+        (OpenblasThreading::Openmp, Abi::Ilp64) => "openblaso64",
+    }
+}
 
 // Metadata is queried without re-emitting linker directives. Never execute a target
 // binary here: header/version detection also works for cross compilation.
 pub(super) fn detect_openblas_geadd(config: BuildConfig) {
-    let package = if cfg!(target_os = "linux") && config.abi == Abi::Ilp64 {
-        "openblas64"
-    } else {
-        "openblas"
-    };
+    let package = package_name(config);
     // Match build_system's preference for vcpkg on MSVC, even if an unrelated
     // pkg-config installation is also available.
     #[cfg(all(target_os = "windows", target_env = "msvc"))]

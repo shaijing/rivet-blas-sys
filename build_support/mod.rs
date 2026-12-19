@@ -31,6 +31,11 @@ pub(crate) fn run() {
     emit_cfg_checks();
 
     let config = selected_config();
+    if !cfg!(target_os = "linux")
+        && matches!(config.backend, Backend::Openblas(model) if model != config::OpenblasThreading::System)
+    {
+        panic!("explicit OpenBLAS threading profiles require Linux");
+    }
     if config.backend == Backend::Accelerate && !cfg!(target_os = "macos") {
         panic!("the `accelerate` configuration is only supported on macOS");
     }
@@ -44,7 +49,7 @@ pub(crate) fn run() {
     if cfg!(feature = "lapacke") {
         match config.backend {
             Backend::Accelerate => panic!("Accelerate does not provide LAPACKE"),
-            Backend::Openblas if cfg!(feature = "openblas-static-lp64-bundle") => {
+            Backend::Openblas(_) if cfg!(feature = "openblas-static-lp64-bundle") => {
                 panic!("bundled OpenBLAS excludes LAPACK; use a system OpenBLAS with LAPACKE")
             }
             Backend::Netlib => {
@@ -72,7 +77,7 @@ pub(crate) fn run() {
 
     // The compiler picks the correct build_system() version based on the target OS.
     build_system(config);
-    if config.backend == Backend::Openblas {
+    if matches!(config.backend, Backend::Openblas(_)) {
         detect_openblas_geadd(config);
     }
 }

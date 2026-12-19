@@ -38,7 +38,12 @@ See `Cargo.toml` and README for the full feature matrix and setup commands.
   Accelerate and the BLAS-only OpenBLAS bundle are incompatible.
 - FlexiBLAS: Linux, dynamic linking only. MKL: Linux and Windows.
   Accelerate: macOS LP64 only. Netlib: LP64 only.
-- OpenBLAS must never fall back to FlexiBLAS.
+- OpenBLAS must never fall back to FlexiBLAS. Linux system features ending
+  in `-pthread` use `openblasp[64]`, and `-openmp` use `openblaso[64]` for
+  both linking and GEADD detection. Unsuffixed features keep system defaults.
+  Generate profiles with `--openblas-threading serial|pthread|openmp|all`.
+  Keep `cblas::openblas` controls OpenBLAS-only and use C int for both ABIs.
+  Run `test_openblas_threads` for both threading models, ABIs and link modes.
 - `openblas-static-lp64-bundle` builds the pinned, SHA-256-verified OpenBLAS
   GitHub source release under `OUT_DIR` and detects GEADD from its installed
   header. Enable it with `--no-default-features -F openblas-static-lp64-bundle`.

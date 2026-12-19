@@ -1,17 +1,20 @@
 //! Example for OpenBLAS/FlexiBLAS-specific CBLAS extensions.
 
-#[cfg(any(
-    feature = "openblas-dynamic-ilp64",
-    feature = "openblas-dynamic-lp64",
-    feature = "openblas-static-ilp64",
-    feature = "openblas-static-lp64",
-    feature = "flexiblas-dynamic-ilp64",
-    feature = "flexiblas-dynamic-lp64",
-))]
+#[cfg(any(rivet_blas_openblas, rivet_blas_flexiblas))]
 fn main() {
     use rivet_blas_sys::cblas::cblas_level_one_openblas::cblas_saxpby;
     use rivet_blas_sys::cblas::cblas_level_three_openblas::{cblas_sgeadd, cblas_somatcopy};
     use rivet_blas_sys::cblas::cblas_types::{CBlasInt, CBlasLayout, CBlasTranspose};
+
+    #[cfg(rivet_blas_openblas)]
+    unsafe {
+        use rivet_blas_sys::cblas::openblas::*;
+        println!(
+            "OpenBLAS parallel mode {}, threads {}",
+            openblas_get_parallel(),
+            openblas_get_num_threads()
+        );
+    }
 
     let x = [1.0_f32, 2.0, 3.0];
     let mut y = [10.0_f32, 20.0, 30.0];
@@ -75,14 +78,7 @@ fn main() {
     println!("OpenBLAS/FlexiBLAS geadd: {combined:?}");
 }
 
-#[cfg(not(any(
-    feature = "openblas-dynamic-ilp64",
-    feature = "openblas-dynamic-lp64",
-    feature = "openblas-static-ilp64",
-    feature = "openblas-static-lp64",
-    feature = "flexiblas-dynamic-ilp64",
-    feature = "flexiblas-dynamic-lp64",
-)))]
+#[cfg(not(any(rivet_blas_openblas, rivet_blas_flexiblas)))]
 fn main() {
     eprintln!("This example requires an `openblas-*` or `flexiblas-*` feature.");
 }

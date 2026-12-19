@@ -21,16 +21,37 @@ fn bench_sdot(c: &mut Criterion) {
 }
 
 fn bench_dgemm(c: &mut Criterion) {
-    let mut group = c.benchmark_group("level3/dgemm");
+    #[cfg(rivet_blas_openblas)]
+    if let Ok(expected) = std::env::var("RIVET_OPENBLAS_BENCH") {
+        let (mode, count) = unsafe { (openblas_get_parallel(), openblas_get_num_threads()) };
+        let model = match mode {
+            OPENBLAS_SEQUENTIAL => "serial",
+            OPENBLAS_THREAD => "pthread",
+            OPENBLAS_OPENMP => "openmp",
+            _ => panic!("unknown OpenBLAS parallel mode {mode}"),
+        };
+        let actual = format!("{model}-{count}");
+        assert_eq!(
+            actual, expected,
+            "check OpenBLAS profiles and thread limits"
+        );
+        return bench_dgemm_sizes(c, &format!("openblas/{actual}"), &[128, 512, 1024]);
+    }
 
-    for size in [32_i64, 64, 128] {
+    bench_dgemm_sizes(c, "level3/dgemm", &[32, 64, 128, 512]);
+}
+
+fn bench_dgemm_sizes(c: &mut Criterion, name: &str, sizes: &[i64]) {
+    let mut group = c.benchmark_group(name);
+
+    for &size in sizes {
         let elements = (size * size) as usize;
         let a = vec![1.0_f64; elements];
         let b = vec![2.0_f64; elements];
         let mut result = vec![0.0_f64; elements];
 
         group.bench_with_input(BenchmarkId::from_parameter(size), &size, |bench, &size| {
-            bench.iter(|| unsafe {
+            let mut multiply = || unsafe {
                 cblas_dgemm(
                     CBlasLayout::CBlasRowMajor,
                     CBlasTranspose::CBlasNoTrans,
@@ -47,8 +68,10 @@ fn bench_dgemm(c: &mut Criterion) {
                     result.as_mut_ptr(),
                     size as CBlasInt,
                 );
-                black_box(result[0]);
-            });
+                black_box(result[0])
+            };
+            assert_eq!(multiply(), 2.0 * size as f64);
+            bench.iter(multiply);
         });
     }
 

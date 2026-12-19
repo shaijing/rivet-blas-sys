@@ -7,7 +7,7 @@ pub(super) fn feature_enabled(feature: &str) -> bool {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Backend {
-    Openblas,
+    Openblas(OpenblasThreading),
     Flexiblas,
     IntelMkl,
     Netlib,
@@ -44,42 +44,70 @@ pub(super) struct BuildConfig {
     pub(super) mkl_threading: MklThreading,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum OpenblasThreading {
+    System,
+    Pthread,
+    Openmp,
+}
+
+const fn openblas(abi: Abi, link: LinkMode, threading: OpenblasThreading) -> BuildConfig {
+    BuildConfig {
+        backend: Backend::Openblas(threading),
+        abi,
+        link,
+        mkl_threading: MklThreading::None,
+    }
+}
+
 const CONFIGS: &[(&str, BuildConfig)] = &[
     (
         "openblas-dynamic-ilp64",
-        BuildConfig {
-            backend: Backend::Openblas,
-            abi: Abi::Ilp64,
-            link: LinkMode::Dynamic,
-            mkl_threading: MklThreading::None,
-        },
+        openblas(Abi::Ilp64, LinkMode::Dynamic, OpenblasThreading::System),
     ),
     (
         "openblas-dynamic-lp64",
-        BuildConfig {
-            backend: Backend::Openblas,
-            abi: Abi::Lp64,
-            link: LinkMode::Dynamic,
-            mkl_threading: MklThreading::None,
-        },
+        openblas(Abi::Lp64, LinkMode::Dynamic, OpenblasThreading::System),
     ),
     (
         "openblas-static-ilp64",
-        BuildConfig {
-            backend: Backend::Openblas,
-            abi: Abi::Ilp64,
-            link: LinkMode::Static,
-            mkl_threading: MklThreading::None,
-        },
+        openblas(Abi::Ilp64, LinkMode::Static, OpenblasThreading::System),
     ),
     (
         "openblas-static-lp64",
-        BuildConfig {
-            backend: Backend::Openblas,
-            abi: Abi::Lp64,
-            link: LinkMode::Static,
-            mkl_threading: MklThreading::None,
-        },
+        openblas(Abi::Lp64, LinkMode::Static, OpenblasThreading::System),
+    ),
+    (
+        "openblas-dynamic-ilp64-pthread",
+        openblas(Abi::Ilp64, LinkMode::Dynamic, OpenblasThreading::Pthread),
+    ),
+    (
+        "openblas-dynamic-lp64-pthread",
+        openblas(Abi::Lp64, LinkMode::Dynamic, OpenblasThreading::Pthread),
+    ),
+    (
+        "openblas-static-ilp64-pthread",
+        openblas(Abi::Ilp64, LinkMode::Static, OpenblasThreading::Pthread),
+    ),
+    (
+        "openblas-static-lp64-pthread",
+        openblas(Abi::Lp64, LinkMode::Static, OpenblasThreading::Pthread),
+    ),
+    (
+        "openblas-dynamic-ilp64-openmp",
+        openblas(Abi::Ilp64, LinkMode::Dynamic, OpenblasThreading::Openmp),
+    ),
+    (
+        "openblas-dynamic-lp64-openmp",
+        openblas(Abi::Lp64, LinkMode::Dynamic, OpenblasThreading::Openmp),
+    ),
+    (
+        "openblas-static-ilp64-openmp",
+        openblas(Abi::Ilp64, LinkMode::Static, OpenblasThreading::Openmp),
+    ),
+    (
+        "openblas-static-lp64-openmp",
+        openblas(Abi::Lp64, LinkMode::Static, OpenblasThreading::Openmp),
     ),
     (
         "flexiblas-dynamic-ilp64",
@@ -316,7 +344,7 @@ pub(super) fn emit_internal_cfg(config: BuildConfig) {
     emit_cfg_checks();
 
     let backend_cfg = match config.backend {
-        Backend::Openblas => "rivet_blas_openblas",
+        Backend::Openblas(_) => "rivet_blas_openblas",
         Backend::Flexiblas => "rivet_blas_flexiblas",
         Backend::IntelMkl => "rivet_blas_mkl",
         Backend::Netlib => "rivet_blas_netlib",

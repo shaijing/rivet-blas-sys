@@ -109,32 +109,21 @@ pub mod cblas_level_three_mkl_64;
 ))]
 pub mod cblas_level_two_mkl_64;
 
-#[cfg(any(
-    docsrs,
-    feature = "openblas-dynamic-ilp64",
-    feature = "openblas-dynamic-lp64",
-    feature = "openblas-static-ilp64",
-    feature = "openblas-static-lp64",
-    feature = "flexiblas-dynamic-ilp64",
-    feature = "flexiblas-dynamic-lp64",
-))]
+#[cfg(any(docsrs, rivet_blas_openblas, rivet_blas_flexiblas))]
 pub mod cblas_level_one_openblas;
-#[cfg(any(
-    docsrs,
-    feature = "openblas-dynamic-ilp64",
-    feature = "openblas-dynamic-lp64",
-    feature = "openblas-static-ilp64",
-    feature = "openblas-static-lp64",
-    feature = "flexiblas-dynamic-ilp64",
-    feature = "flexiblas-dynamic-lp64",
-))]
+#[cfg(any(docsrs, rivet_blas_openblas, rivet_blas_flexiblas))]
 pub mod cblas_level_three_openblas;
+
+#[cfg(any(docsrs, rivet_blas_openblas))]
+pub mod openblas;
 
 pub mod prelude {
     pub use crate::cblas::cblas_level_one::*;
     pub use crate::cblas::cblas_level_three::*;
     pub use crate::cblas::cblas_level_two::*;
     pub use crate::cblas::cblas_types::*;
+    #[cfg(any(docsrs, rivet_blas_openblas))]
+    pub use crate::cblas::openblas::*;
 
     #[cfg(any(
         feature = "mkl-dynamic-ilp64-gomp",
@@ -237,22 +226,8 @@ pub mod prelude {
     ))]
     pub use crate::cblas::cblas_level_two_mkl_64::*;
 
-    #[cfg(any(
-        feature = "openblas-dynamic-ilp64",
-        feature = "openblas-dynamic-lp64",
-        feature = "openblas-static-ilp64",
-        feature = "openblas-static-lp64",
-        feature = "flexiblas-dynamic-ilp64",
-        feature = "flexiblas-dynamic-lp64",
-    ))]
+    #[cfg(any(docsrs, rivet_blas_openblas, rivet_blas_flexiblas))]
     pub use crate::cblas::cblas_level_one_openblas::*;
-    #[cfg(any(
-        feature = "openblas-dynamic-ilp64",
-        feature = "openblas-dynamic-lp64",
-        feature = "openblas-static-ilp64",
-        feature = "openblas-static-lp64",
-        feature = "flexiblas-dynamic-ilp64",
-        feature = "flexiblas-dynamic-lp64",
-    ))]
+    #[cfg(any(docsrs, rivet_blas_openblas, rivet_blas_flexiblas))]
     pub use crate::cblas::cblas_level_three_openblas::*;
 }
