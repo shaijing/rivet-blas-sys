@@ -1,6 +1,6 @@
 [package]
 name = "rivet-blas-sys"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 description = "Low-level CBLAS, LAPACKE and Intel oneMKL Sparse BLAS bindings for Rust."

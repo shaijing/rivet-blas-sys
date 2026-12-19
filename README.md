@@ -10,7 +10,7 @@ The default feature, `openblas-dynamic-lp64`, links it dynamically.
 
 ```toml
 [dependencies]
-rivet-blas-sys = "0.1.4"
+rivet-blas-sys = "0.1.5"
 ```
 
 ```rust
