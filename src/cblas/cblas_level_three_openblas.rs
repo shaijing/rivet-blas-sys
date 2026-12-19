@@ -4,6 +4,7 @@
 //! configuration and use that configuration's ordinary `lp64`/`ilp64` ABI.
 //!
 //! GEADD uses a non-transposing signature with OpenBLAS < 0.3.34 and FlexiBLAS.
+//! With FlexiBLAS the crate implements GEADD via AXPBY on the active backend.
 //! OpenBLAS >= 0.3.34 adds `trans_a` and `trans_c` after `layout`. The build
 //! script selects the ABI from the installed CBLAS header, falling back to the
 //! pkg-config version when headers are unavailable. Header and linked library
@@ -266,10 +267,16 @@ unsafe extern "C" {
     );
 }
 
-#[cfg(all(not(docsrs), not(rivet_blas_geadd_transpose)))]
+#[cfg(all(rivet_blas_flexiblas, not(docsrs)))]
+#[path = "openblas_geadd_flexiblas.rs"]
+mod flexiblas_geadd;
+#[cfg(all(rivet_blas_flexiblas, not(docsrs)))]
+pub use flexiblas_geadd::*;
+
+#[cfg(all(rivet_blas_openblas, not(docsrs), not(rivet_blas_geadd_transpose)))]
 unsafe extern "C" {
     /// Computes `C := alpha * A + beta * C` for single-precision matrices
-    /// using the non-transposing ABI of OpenBLAS < 0.3.34 or FlexiBLAS.
+    /// using the non-transposing ABI of OpenBLAS < 0.3.34.
     ///
     /// # Safety
     /// `a` and `c` must reference valid matrix storage with compatible leading
@@ -287,7 +294,7 @@ unsafe extern "C" {
     );
 
     /// Computes `C := alpha * A + beta * C` for double-precision matrices
-    /// using the non-transposing ABI of OpenBLAS < 0.3.34 or FlexiBLAS.
+    /// using the non-transposing ABI of OpenBLAS < 0.3.34.
     ///
     /// # Safety
     /// `a` and `c` must reference valid matrix storage with compatible leading
@@ -305,7 +312,7 @@ unsafe extern "C" {
     );
 
     /// Computes `C := alpha * A + beta * C` for complex single-precision
-    /// matrices using the non-transposing ABI of OpenBLAS < 0.3.34 or FlexiBLAS.
+    /// matrices using the non-transposing ABI of OpenBLAS < 0.3.34.
     ///
     /// # Safety
     /// Complex scalar and matrix pointers must be valid, and `c` must be
@@ -323,7 +330,7 @@ unsafe extern "C" {
     );
 
     /// Computes `C := alpha * A + beta * C` for complex double-precision
-    /// matrices using the non-transposing ABI of OpenBLAS < 0.3.34 or FlexiBLAS.
+    /// matrices using the non-transposing ABI of OpenBLAS < 0.3.34.
     ///
     /// # Safety
     /// Complex scalar and matrix pointers must be valid, and `c` must be

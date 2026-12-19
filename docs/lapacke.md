@@ -18,15 +18,36 @@ The module covers 1,260 high-level routines, their 1,260 `_work` counterparts,
 | Singular value decomposition | `gesvd`, `gesdd`, `gesvdx`, `ggsvd3` |
 | Refinement, conditioning and utilities | `gerfs`, `porfs`, `gecon`, `pocon`, `lange`, `lacpy`, `laset` |
 
-Use a system OpenBLAS, FlexiBLAS or oneMKL build exporting the ordinary
-`LAPACKE_*` symbols for the selected ABI. Netlib also requires matching
+## Linux system OpenBLAS
+
+On Linux with system OpenBLAS, the build script uses `nm` from binutils to
+check the selected shared library or archive for `LAPACKE_dgesv`. If missing,
+it looks for a separate C interface via `lapacke.pc` (LP64) or `lapacke64.pc`
+(ILP64) and checks the matching library for the same symbol. The profile must
+match the integer ABI because the symbol name alone does not encode it.
+The OpenBLAS and LAPACKE profiles must supply their library search paths.
+
+| Environment | Setup | Expected link libraries | Header directory |
+| --- | --- | --- | --- |
+| [Fedora 45](openblas.md#fedora-pkg-config-profiles) | OpenBLAS 0.3.34 with built-in LAPACKE | `-lopenblas` for serial LP64, `-lopenblas64` for serial ILP64 | `/usr/include/openblas` |
+| [Ubuntu 26.04 LTS](openblas.md#ubuntu-2604-lts) | OpenBLAS 0.3.32 plus `liblapacke-dev` 3.12.1 | `-llapacke -lopenblas` for LP64 | `/usr/include` |
+
+Neither setup requires extra `RUSTFLAGS`. On Fedora, a `lapacke.pc` generated
+for [Netlib via FlexiBLAS](netlib.md#fedora) cannot serve as a standalone
+OpenBLAS front end. On Ubuntu, check `pkg-config --libs lapacke` if the build
+cannot find the separate library.
+
+## Other configurations
+
+On other platforms, use OpenBLAS with built-in LAPACKE. FlexiBLAS and oneMKL
+must export the ordinary `LAPACKE_*` symbols. Netlib also requires matching
 `lapacke.pc` and `lapack.pc`. Accelerate and the bundled BLAS-only OpenBLAS
 configuration cannot be combined with this feature.
 
 ## Symbol availability
 
-Availability depends on the linked library. For example, local OpenBLAS 0.3.29
-and FlexiBLAS builds omit the extended `*svxx` and `*rfsx` interfaces. FlexiBLAS
+Availability depends on the linked library. For example, the Fedora 44 builds of
+OpenBLAS 0.3.29 and FlexiBLAS 3.5.0 omit the extended `*svxx` and `*rfsx` interfaces. FlexiBLAS
 also omits `lagge`, `laghe`, `lagsy`, `latms` and the nine high-level symbols
 missing from the reference header. The tested oneMKL 2026.2 LP64 library
 omits `lassq`. Its SDL also omits the `gedmd` and `gedmdq` families.
@@ -69,6 +90,15 @@ of runtime symbol availability.
 
 ```bash
 python3 scripts/generate-lapacke.py /path/to/lapack-3.12.1 --check
+```
+
+Run the audit from the repository root after setting up the matching backend.
+
+```bash
+# Ubuntu 26.04 LTS, LP64
+LAPACKE_INCLUDE_DIR=/usr/include cargo test -F lapacke --test test_lapacke_header -- --ignored
+
+# Fedora 45, serial LP64 and ILP64
 LAPACKE_INCLUDE_DIR=/usr/include/openblas cargo test -F lapacke --test test_lapacke_header -- --ignored
 LAPACKE_INCLUDE_DIR=/usr/include/openblas cargo test --no-default-features -F openblas-dynamic-ilp64,lapacke --test test_lapacke_header -- --ignored
 ```

@@ -71,3 +71,101 @@ pub(super) fn emit_geadd_abi(abi: openblas::GeaddAbi, source: &str) {
     }
     println!("[info] OpenBLAS GEADD ABI: {abi:?}, detected from {source}");
 }
+
+// Inspect target files without executing target code. The same LAPACKE symbol
+// names are used for both integer widths, so never mix their pkg-config profiles.
+#[cfg(target_os = "linux")]
+pub(super) fn link_lapacke(config: BuildConfig) {
+    let package = package_name(config);
+    let (kind, extension) = match config.link {
+        LinkMode::Static => ("static", "a"),
+        LinkMode::Dynamic => ("dylib", "so"),
+    };
+    let probe = |name: &str| {
+        pkg_config::Config::new()
+            .cargo_metadata(false)
+            .statik(config.link == LinkMode::Static)
+            .probe(name)
+    };
+    let openblas = probe(package).unwrap_or_else(|err| panic!("cannot find {package}: {err}"));
+    let name = openblas
+        .libs
+        .iter()
+        .find(|lib| lib.starts_with("openblas"))
+        .unwrap_or_else(|| panic!("{package}.pc must link OpenBLAS"));
+    let library = find_library(&openblas, name, extension);
+    if exports_lapacke(&library) {
+        return;
+    }
+
+    let frontend = match config.abi {
+        Abi::Lp64 => "lapacke",
+        Abi::Ilp64 => "lapacke64",
+    };
+    let lapacke = probe(frontend).unwrap_or_else(|err| {
+        panic!("{} lacks LAPACKE_dgesv. Install a matching {frontend} development package (Ubuntu: lib{frontend}-dev) or set PKG_CONFIG_PATH: {err}", library.display())
+    });
+    assert!(
+        lapacke.libs.iter().any(|lib| lib == frontend)
+            && !lapacke.libs.iter().any(|lib| lib.starts_with("flexiblas")),
+        "{frontend}.pc must provide standalone lib{frontend} without FlexiBLAS"
+    );
+    let path = find_library(&lapacke, frontend, extension);
+    assert!(
+        exports_lapacke(&path),
+        "{} lacks LAPACKE_dgesv",
+        path.display()
+    );
+
+    // Only add the C front end. OpenBLAS supplies LAPACK and BLAS, including
+    // for static builds where lapacke.pc may request a different provider.
+    // The front end can live in a system directory with another OpenBLAS.
+    for file in [&library, &path] {
+        println!(
+            "cargo:rustc-link-search=native={}",
+            file.parent().unwrap().display()
+        );
+    }
+    println!("cargo:rustc-link-lib={kind}={frontend}");
+}
+
+#[cfg(target_os = "linux")]
+fn find_library(metadata: &pkg_config::Library, name: &str, extension: &str) -> std::path::PathBuf {
+    let file = format!("lib{name}.{extension}");
+    metadata
+        .link_paths
+        .iter()
+        .map(|dir| dir.join(&file))
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "cannot find {file} in pkg-config paths {:?}",
+                metadata.link_paths
+            )
+        })
+}
+
+#[cfg(target_os = "linux")]
+fn exports_lapacke(path: &std::path::Path) -> bool {
+    println!("cargo:rerun-if-changed={}", path.display());
+    let mut nm = std::process::Command::new("nm");
+    if path.extension().is_some_and(|ext| ext == "so") {
+        nm.arg("-D");
+    }
+    let output = nm
+        .args(["-g", "--defined-only"])
+        .arg(path)
+        .output()
+        .expect("install binutils to inspect OpenBLAS and LAPACKE symbols with nm");
+    assert!(
+        output.status.success(),
+        "cannot inspect {}: {}",
+        path.display(),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).lines().any(|line| {
+        line.split_whitespace().last().is_some_and(|symbol| {
+            symbol == "LAPACKE_dgesv" || symbol.starts_with("LAPACKE_dgesv@@")
+        })
+    })
+}

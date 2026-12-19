@@ -35,6 +35,9 @@ See `Cargo.toml` and README for the full feature matrix and setup commands.
 
 - `lapacke` is additive. Use system OpenBLAS, FlexiBLAS or MKL with ordinary
   LAPACKE symbols, or Netlib with lapacke and lapack pkg-config files.
+  Linux system OpenBLAS uses nm to check for LAPACKE_dgesv before linking a
+  separate lapacke (LP64) or lapacke64 (ILP64) front end. Keep its link mode
+  and ABI matched to OpenBLAS and reject FlexiBLAS redirects.
   Accelerate and the BLAS-only OpenBLAS bundle are incompatible.
 - FlexiBLAS: Linux, dynamic linking only. MKL: Linux and Windows.
   Accelerate: macOS LP64 only. Netlib: LP64 only.
@@ -59,8 +62,10 @@ See `Cargo.toml` and README for the full feature matrix and setup commands.
 - OpenBLAS GEADD gained two transpose arguments in 0.3.34. Detect the ABI from
   all four header declarations, falling back to the pkg-config version only
   when headers are unavailable. Reject unknown/inconsistent signatures.
-  Headers and libraries must match. FlexiBLAS retains the old ABI; docs.rs
-  shows the new one. `rivet_blas_geadd_transpose` is not propagated to dependents.
+  Headers and libraries must match. FlexiBLAS keeps the old GEADD signature
+  and uses AXPBY to avoid forwarding it to incompatible runtime backends.
+  Test both the default backend and NETLIB with FLEXIBLAS (LP64) and
+  FLEXIBLAS64 (ILP64). docs.rs shows the new OpenBLAS signature. `rivet_blas_geadd_transpose` is not propagated to dependents.
 
 When changing features or backends, update Cargo features, build validation and
 linking, module exports, tests/examples/benchmarks, README, and this guide together.
@@ -107,9 +112,11 @@ cargo check --examples
 ```
 
 For backend-specific changes, also run the relevant backend tests, examples,
-and `cargo doc --no-deps` with that configuration. README documents setup,
-static smoke tests, benchmarks, and platform commands. Test platforms are
-Fedora 44, macOS 26 Tahoe, and Windows 11.
+and `cargo doc --no-deps` with that configuration. See the README and docs/openblas.md for setup and static smoke tests.
+Linux validation covers Fedora 45 (OpenBLAS 0.3.34 with built-in LAPACKE,
+LP64 and ILP64) and Ubuntu 26.04 LTS (OpenBLAS 0.3.32 with separate LAPACKE
+3.12.1, LP64). Fedora 44 used OpenBLAS 0.3.29 in earlier tests. Other test
+platforms are macOS 26 Tahoe and Windows 11.
 
 For module/cfg changes, verify all backend modules appear in:
 
@@ -120,7 +127,8 @@ DOCS_RS=1 RUSTDOCFLAGS="--cfg docsrs" cargo doc --no-deps --all-features
 For LAPACKE changes, run `cargo test -F lapacke --test test_lapacke` and
 `cargo run -F lapacke --example lapacke_solve` with LP64 and ILP64 backends.
 On Linux, set `LAPACKE_INCLUDE_DIR` and run `--test test_lapacke_header -- --ignored`
-with each ABI as shown in README. Check native symbol availability separately.
+as shown in docs/lapacke.md. Use /usr/include/openblas on Fedora 45 for both
+ABIs and /usr/include on Ubuntu 26.04 for LP64. Check native symbol availability separately.
 
 For sparse changes, run `test_mkl_sparse` under both LP64 and ILP64, plus SDL
 and static configurations when installed. On Linux with GCC/Clang, also run

@@ -9,6 +9,9 @@ and remains unverified on Fedora.
 
 ## Fedora
 
+On Fedora 44, the dynamic LP64 BLAS and LAPACKE tests passed with
+FlexiBLAS 3.5.0 and `FLEXIBLAS=NETLIB`.
+
 The [profile generator](../scripts/fedora-blas-pc.py) writes user-local
 `blas.pc`, `netlib.pc`, `lapack.pc` and `lapacke.pc`. Run it from the crate
 root. This example uses [FlexiBLAS](flexiblas.md) and supports dynamic

@@ -63,7 +63,9 @@ pub(crate) fn run() {
                         });
                 }
             }
-            // OpenBLAS, FlexiBLAS and MKL expose LAPACKE in the selected library.
+            // Linux OpenBLAS may need a separate LAPACKE front end.
+            #[cfg(target_os = "linux")]
+            Backend::Openblas(_) => openblas_system::link_lapacke(config),
             _ => {}
         }
     }

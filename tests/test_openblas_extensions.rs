@@ -137,3 +137,43 @@ geadd_case!(sgeadd_padded_layouts, cblas_sgeadd, f32, false);
 geadd_case!(dgeadd_padded_layouts, cblas_dgeadd, f64, false);
 geadd_case!(cgeadd_padded_layouts, cblas_cgeadd, f32, true);
 geadd_case!(zgeadd_padded_layouts, cblas_zgeadd, f64, true);
+
+#[cfg(rivet_blas_flexiblas)]
+#[test]
+fn flexiblas_geadd_empty_matrices_do_not_access_storage() {
+    use std::ptr::{null, null_mut};
+
+    for layout in [CBlasLayout::CBlasRowMajor, CBlasLayout::CBlasColMajor] {
+        for (rows, cols) in [(0, 3), (2, 0)] {
+            unsafe {
+                cblas_sgeadd(layout, rows, cols, 1., null(), 3, 1., null_mut(), 3);
+            }
+        }
+    }
+}
+
+#[cfg(rivet_blas_flexiblas)]
+#[test]
+fn flexiblas_geadd_complex_coefficients_and_distinct_strides() {
+    use rivet_blas_sys::cblas::prelude::cblas_zgeadd;
+
+    // Two columns, one element each. C = i*A + (1-i)*C.
+    let alpha = [0.0_f64, 1.0];
+    let beta = [1.0_f64, -1.0];
+    let a = [[1.0_f64, 2.0], [99.0; 2], [3.0, 4.0]];
+    let mut c = [[5.0_f64, 6.0], [77.0; 2], [77.0; 2], [7.0, 8.0]];
+    unsafe {
+        cblas_zgeadd(
+            CBlasLayout::CBlasColMajor,
+            1,
+            2,
+            alpha.as_ptr().cast(),
+            a.as_ptr().cast(),
+            2,
+            beta.as_ptr().cast(),
+            c.as_mut_ptr().cast(),
+            3,
+        );
+    }
+    assert_eq!(c, [[9.0, 2.0], [77.0; 2], [77.0; 2], [11.0, 4.0]]);
+}
